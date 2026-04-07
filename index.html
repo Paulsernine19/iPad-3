@@ -157,11 +157,6 @@
     const GAZE_CARD_IMAGE = "images/gaze.png";
     const PUPIL_CARD_IMAGE = "images/pupils.png";
     const VISUAL_FIELD_CARD_IMAGE = "images/visualfield.png";
-    const VISION_CARD_IMAGE = "images/nlevision.png";
-
-    function getVisionImageForPatient(letter) {
-      return ["C", "D", "F"].includes(letter) ? BLURRED_VISION_IMAGE : NORMAL_VISION_IMAGE;
-    }
 
     function getVisualFieldImageForPatient(letter) {
       if (letter === "E") return NORMAL_VISUAL_FIELD_IMAGE;
@@ -172,7 +167,7 @@
     function getGazeProfile(letter) {
       const profiles = {
         E: "normal",
-        F: "left_snapback",
+        F: "right_snapback",
         C: "normal",
         D: "left_partial",
         A: "left_partial",
@@ -203,19 +198,11 @@
           },
           {
             id: "field",
-            title: "Visual Field",
-            summary: "Assess peripheral visual fields.",
+            title: "Visual Field/Vision",
+            summary: "Assess peripheral visual fields & vision.",
             hint: "Observe the visual field image shown for this patient.",
             image: getVisualFieldImageForPatient(letter),
             cardImage: VISUAL_FIELD_CARD_IMAGE
-          },
-          {
-            id: "vision",
-            title: "Vision",
-            summary: "Assess clarity of vision.",
-            hint: "Observe what the patient sees.",
-            image: getVisionImageForPatient(letter),
-            cardImage: VISION_CARD_IMAGE
           }
         ]
       };
@@ -493,12 +480,12 @@
             outY = 0;
             break;
 
-          case "left_snapback":
-            if (nx < 0.52) {
-              const t = nx / 0.52;
-              outX = -maxMove + (maxMove * t);
+          case "right_snapback":
+            if (nx >= 0.5) {
+              const t = (nx - 0.5) / 0.5;
+              outX = maxMove * t;
             } else {
-              outX = -maxMove;
+              outX = maxMove;
             }
             break;
 
@@ -510,10 +497,10 @@
           outY = 0; // patient F: right side should not change vertical gaze
         }
 
-        if (profile === "left_snapback" && nx > 0.5) {
-          // Past center, drift back to left instead of snapping instantly.
-          targetOutX = -maxMove;
-          targetOutY = outY;
+        if (profile === "right_snapback" && nx < 0.5) {
+          // Left of center, do not follow leftward and drift back to the right.
+          targetOutX = maxMove;
+          targetOutY = 0;
           if (!easingActive) {
             easingActive = true;
             requestAnimationFrame(animateSnapback);
@@ -528,9 +515,9 @@
         }
       }
 
-      if (profile === "left_partial" || profile === "left_snapback") {
+      if (profile === "left_partial") {
         setEyePositions(0, 0.5);
-      } else if (profile === "right_fixed") {
+      } else if (profile === "right_snapback" || profile === "right_fixed") {
         setEyePositions(1, 0.5);
       } else {
         setEyePositions(0.78, 0.3);
@@ -643,11 +630,6 @@
 
       if (card.id === "field") {
         interactiveStage.innerHTML = getImageStageHTML(card.title, card.image, "Visual Field Assessment");
-        return;
-      }
-
-      if (card.id === "vision") {
-        interactiveStage.innerHTML = getImageStageHTML(card.title, card.image, "What the patient sees");
         return;
       }
 
